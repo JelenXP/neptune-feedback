@@ -748,3 +748,5 @@ html, body { overflow-x: clip; }
 .md-mirror .q { color: var(--ink-2); font-style: oblique 6deg; }
 .md-mirror .li { color: var(--coral); }
 .md-mirror .pre { color: var(--ink-2); background: var(--glass); }
+a.composer-hint { text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; transition: color 0.2s, text-decoration-color 0.2s; }
+a.composer-hint:hover { color: var(--ink-2); text-decoration-color: currentColor; }

@@ -229,7 +229,8 @@ function composer() {
     h('label.sr', { for: 'comment-body' }, 'Your comment'), liveMarkdown(ta), list,
     h('div.composer-bar', {},
       picker, h('label.icon-btn', { for: 'comment-file', title: 'Add images (up to 3)' }, icon('clip'), h('span.sr', {}, 'Add images')),
-      h('span.composer-hint', {}, 'Markdown works'),
+      // The site supports a part of Markdown; the guide explains it, and the tooltip says which part.
+      h('a.composer-hint', { href: 'https://commonmark.org/help/', target: '_blank', rel: 'noopener', title: 'Works here: **bold**, *italic*, `code`, code blocks, > quotes, lists and links' }, 'Markdown works'),
       send));
   ta.id = 'comment-body';
   form.addEventListener('submit', async e => {
