@@ -153,7 +153,17 @@ function comment(c) {
   }
   if (c.can.delete) actions.append(h('button', { type: 'button', onclick: async () => { if (await confirmDialog('Delete this comment?', 'It is removed for good, with its images.')) act(() => api('DELETE', `/api/comments/${c.id}`), 'Comment deleted'); } }, 'Delete'));
   if (signed && c.author?.id !== state.me.user.id) actions.append(h('button', { type: 'button', onclick: () => reportDialog('comment', c.id) }, 'Report'));
-  return h(`article.comment${c.pinned ? '.pinned' : ''}${c.hidden ? '.hidden-c' : ''}`, { id: `c-${c.id}` },
+  // A hidden comment is gone for everyone else. The team and its author still get it, folded
+  // into one line that says so, and can open it to read or show it again.
+  if (c.hidden && !c.open) {
+    const mine = c.author?.id && c.author.id === state.me?.user?.id;
+    return h('article.comment.hidden-c', { id: `c-${c.id}` },
+      h('span.hidden-ic', {}, icon('eyeoff')),
+      h('div.hidden-line', {},
+        h('span', {}, mine ? 'Your comment is hidden by the moderators. Only you and the team see it.' : `Hidden comment by ${c.author?.name || 'a deleted account'}. Others don't see it.`),
+        h('button', { type: 'button', onclick: e => { c.open = true; e.target.closest('.comment').replaceWith(comment(c)); } }, 'Read it')));
+  }
+  return h(`article.comment${c.pinned ? '.pinned' : ''}${c.hidden ? '.hidden-c.open' : ''}`, { id: `c-${c.id}` },
     avatar(c.author, 'lg'),
     h('div', { style: 'min-width:0' },
       h('div.comment-head', {},
@@ -161,7 +171,7 @@ function comment(c) {
         roleLabel(c.author?.role) ? h('span.role', {}, roleLabel(c.author.role)) : null,
         c.is_post_author ? h('span.tag', {}, 'Author') : null,
         c.pinned ? h('span.muted', {}, icon('pin'), ' Pinned') : null,
-        c.hidden ? h('span.muted', {}, 'Hidden') : null,
+        c.hidden ? h('span.tag', {}, icon('eyeoff'), 'Hidden') : null,
         h('a.muted', { href: `#c-${c.id}`, style: 'text-decoration:none' }, timeEl(c.created_at)),
         c.edited_at ? h('span.muted', {}, '(edited)') : null),
       body,
@@ -236,7 +246,8 @@ const thread = h('section.thread', { 'aria-label': 'Comments' });
 async function loadComments() {
   try {
     const { comments } = await api('GET', `/api/posts/${id}/comments`);
-    thread.replaceChildren(h('h2', {}, comments.length ? `${comments.length} ${comments.length === 1 ? 'comment' : 'comments'}` : 'Comments'),
+    const shown = comments.filter(c => !c.hidden).length;
+    thread.replaceChildren(h('h2', {}, shown ? `${shown} ${shown === 1 ? 'comment' : 'comments'}` : 'Comments'),
       ...comments.map(comment), composer());
   } catch (e) { thread.replaceChildren(h('p', {}, e.message)); }
 }
@@ -254,30 +265,44 @@ function contributorBox() {
   const sync = () => { const s = statuses.find(x => x.id === sel.value); verWrap.hidden = !s?.version; dupWrap.hidden = !s?.duplicate; };
   sel.addEventListener('change', sync);
   sync();
-  const save = h('button.btn.btn-primary', { type: 'button' }, 'Change status');
+  // The button wakes up once there is something to save: another status, or a note.
+  const save = h('button.btn.btn-primary.btn-sm', { type: 'button', disabled: true }, 'Change status');
+  const dirty = () => { save.disabled = sel.value === post.status && !note.value.trim() && version.value === (post.fixed_in || ''); };
+  for (const el of [sel, note, version]) el.addEventListener('input', dirty);
+  sel.addEventListener('change', dirty);
   save.addEventListener('click', () => act(() => api('POST', `/api/posts/${id}/status`, { status: sel.value, note: note.value, version: version.value, duplicate_of: dup.value }), 'Status changed'));
 
   const cats = categoriesFor(state.config, post.kind);
   const cat = h('select', { id: 'cat' }, ...cats.map(c => h('option', { value: c.id, selected: c.id === post.category }, c.label)));
   cat.addEventListener('change', () => act(() => api('POST', `/api/posts/${id}/meta`, { category: cat.value }), 'Category changed'));
 
-  const pr = h('input', { type: 'url', placeholder: 'https://github.com/justshivv/Opentune/pull/…', id: 'pr' });
-  const addPr = h('button.btn.btn-sm', { type: 'button' }, icon('pr'), 'Attach pull request');
+  const pr = h('input', { type: 'url', placeholder: 'Link to a pull request', id: 'pr' });
+  const addPr = h('button.icon-btn.add-btn', { type: 'button', 'aria-label': 'Attach pull request', title: 'Attach pull request', disabled: true }, icon('plus'));
+  pr.addEventListener('input', () => { addPr.disabled = !pr.value.trim(); });
+  pr.addEventListener('keydown', e => { if (e.key === 'Enter' && pr.value.trim()) { e.preventDefault(); addPr.click(); } });
   addPr.addEventListener('click', () => act(() => api('POST', `/api/posts/${id}/prs`, { url: pr.value }), 'Pull request attached'));
 
-  return h('section.box', { 'aria-label': 'Contributor tools' },
+  const setVisibility = v => () => { if (post.visibility !== v) act(() => api('POST', `/api/posts/${id}/visibility`, { visibility: v }), v === 'public' ? 'Now public' : 'Now unlisted'); };
+  const visibility = h('div.seg.seg-sm', { role: 'group', 'aria-label': 'Who can see it' },
+    h('button', { type: 'button', 'aria-pressed': String(post.visibility === 'public'), onclick: setVisibility('public') }, 'Public'),
+    h('button', { type: 'button', 'aria-pressed': String(post.visibility !== 'public'), onclick: setVisibility('unlisted') }, 'Unlisted'));
+  const hide = h('button.btn-text', { type: 'button', onclick: () => act(() => api('POST', `/api/posts/${id}/hide`, { hidden: !post.hidden }), post.hidden ? 'Shown again' : 'Hidden') },
+    icon(post.hidden ? 'eye' : 'eyeoff'), post.hidden ? 'Show the post again' : 'Hide the post');
+
+  // Three groups: the status (with its own save), the post's details (saved as they change),
+  // and who sees it.
+  return h('section.box.tools', { 'aria-label': 'Contributor tools' },
     h('h2', {}, 'Contributor tools'),
-    h('label', { for: 'st' }, 'Status', sel), verWrap, dupWrap,
-    h('label', { for: 'st-note' }, h('span', {}, 'Note', h('span.muted', {}, ' (optional)')), note),
-    save,
-    h('hr'),
-    h('label', { for: 'cat' }, 'Category', cat),
-    h('label', { for: 'pr' }, 'Pull request', pr), addPr,
-    h('hr'),
-    h('div.row', {},
-      h('button.btn.btn-sm', { type: 'button', onclick: () => act(() => api('POST', `/api/posts/${id}/visibility`, { visibility: post.visibility === 'public' ? 'unlisted' : 'public' }), post.visibility === 'public' ? 'Now unlisted' : 'Now public') }, post.visibility === 'public' ? 'Unlist' : 'Make public'),
-      h('button.btn.btn-sm', { type: 'button', onclick: () => act(() => api('POST', `/api/posts/${id}/hide`, { hidden: !post.hidden }), post.hidden ? 'Shown again' : 'Hidden') }, post.hidden ? 'Show' : 'Hide')),
-    post.edit_count ? h('button.btn.btn-sm.btn-quiet', { type: 'button', onclick: showEdits }, `See ${post.edit_count} earlier ${post.edit_count === 1 ? 'version' : 'versions'}`) : null);
+    h('div.tool-group', {},
+      h('label', { for: 'st' }, 'Status', sel), verWrap, dupWrap,
+      h('label', { for: 'st-note' }, h('span', {}, 'Note', h('span.muted', {}, ' (optional)')), note),
+      h('div.tool-save', {}, save)),
+    h('div.tool-group', {},
+      h('label', { for: 'cat' }, 'Category', cat),
+      h('label', { for: 'pr' }, 'Pull request', h('div.input-add', {}, pr, addPr))),
+    h('div.tool-group', {},
+      h('span.tool-label', {}, 'Who can see it'), visibility, hide,
+      post.edit_count ? h('button.btn-text', { type: 'button', onclick: showEdits }, `See ${post.edit_count} earlier ${post.edit_count === 1 ? 'version' : 'versions'}`) : null));
 }
 
 async function showEdits() {
