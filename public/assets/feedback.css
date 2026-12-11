@@ -342,8 +342,14 @@ input::placeholder, textarea::placeholder { color: rgb(148 148 162 / 0.7); }
 .role { color: var(--coral-text); font-weight: 600; font-size: 0.8rem; }
 
 /* ---------- The post ---------- */
-.post-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 40px; padding: 32px 0 64px; align-items: start; }
-@media (max-width: 920px) { .post-grid { grid-template-columns: minmax(0, 1fr); } }
+.post-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; grid-template-areas: "main side" "thread side"; grid-template-rows: auto 1fr; gap: 40px; padding: 32px 0 64px; align-items: start; }
+.post-grid > :first-child { grid-area: main; }
+.post-grid > .side { grid-area: side; }
+.post-grid > .thread { grid-area: thread; margin-top: 0; }
+/* On a phone the side panel comes straight after the post, before the comments. */
+@media (max-width: 920px) {
+  .post-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "side" "thread"; grid-template-rows: auto; }
+}
 .post-head { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; }
 .post-head h1 { font-size: var(--step-2); }
 .post-head .meta { margin-top: 12px; }
@@ -717,3 +723,7 @@ html, body { overflow-x: clip; }
 }
 .btn-text svg { width: 16px; height: 16px; }
 .btn-text:hover { color: var(--ink); }
+
+/* The moderation log reads as sentences. */
+.table.log td:first-child { white-space: nowrap; width: 1%; }
+@media (max-width: 640px) { .table.log td:first-child { width: auto; } }

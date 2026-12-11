@@ -351,8 +351,9 @@ function sideBox() {
 function render() {
   document.title = `${post.title} · NepTune Feedback`;
   app.replaceChildren(h('div.post-grid', {},
-    h('article', {}, head(), ...banners(), statusPanel(), answers(), thread),
-    h('aside.side', {}, contributorBox(), sideBox())));
+    h('article', {}, head(), ...banners(), statusPanel(), answers()),
+    h('aside.side', {}, contributorBox(), sideBox()),
+    thread));
 }
 
 async function start() {

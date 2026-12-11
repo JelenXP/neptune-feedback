@@ -14,7 +14,7 @@ async function visitors() {
     h('a.item-title', { href: `/p/${p.id}` }, p.title),
     h('div.meta', {}, h('span', {}, kindLabel(p.kind)), h('span', {}, timeEl(p.created_at)), h('span', {}, `${p.comment_count} ${p.comment_count === 1 ? 'comment' : 'comments'}`)),
     h('div', { style: 'display:flex;gap:8px;margin-top:12px;flex-wrap:wrap' },
-      h('a.btn.btn-sm', { href: `/p/${p.id}` }, 'Open'),
+      h('a.btn.btn-sm', { href: `/p/${p.id}` }, 'View post'),
       h('button.btn.btn-sm', { type: 'button', onclick: async () => {
         try { await api('POST', `/api/posts/${p.id}/visibility`, { visibility: 'public' }); toast('The post is public'); show('visitors'); } catch (e) { toast(e.message, true); }
       } }, 'Make public'))))));
@@ -29,7 +29,7 @@ async function reports() {
     h('div', {}, h('span.muted', {}, `${r.reporter || 'Someone'} says: `), r.reason),
     h('div.muted.small', {}, timeEl(r.created_at)),
     h('div.row', {},
-      h('a.btn.btn-sm', { href: `/p/${r.post_id}${r.target_type === 'comment' ? `#c-${r.target_id}` : ''}` }, 'Open'),
+      h('a.btn.btn-sm', { href: `/p/${r.post_id}${r.target_type === 'comment' ? `#c-${r.target_id}` : ''}` }, r.target_type === 'comment' ? 'View comment' : 'View post'),
       h('button.btn.btn-sm', { type: 'button', onclick: async () => { await api('POST', `/api/reports/${r.id}/resolve`); toast('Marked as handled'); show('reports'); } }, 'Mark as handled')))));
 }
 
@@ -113,12 +113,42 @@ async function settings(key = 'categories') {
     h('div', { style: 'display:flex;gap:8px' }, save, reset));
 }
 
+// Each logged action as a short sentence: who did what, and to which post, comment or person.
+const ACTIONS = {
+  'post.publish': 'made public', 'post.unlist': 'made unlisted', 'post.hide': 'hid', 'post.unhide': 'showed again',
+  'post.delete': 'deleted', 'post.meta': 'changed',
+  'comment.hide': 'hid a comment', 'comment.unhide': 'showed a comment again', 'comment.delete': 'deleted a comment',
+  'user.role': 'changed the role of', 'user.block': 'blocked', 'user.unblock': 'unblocked',
+  'config.save': 'saved the settings for', 'config.reset': 'reset the settings for',
+};
+const plain = md => String(md || '').replace(/[*_`#>~]+/g, '').replace(/\s+/g, ' ').trim();
+const categoryLabel = id => state.config?.categories?.find(c => c.id === id)?.label || id;
+
+function logObject(e) {
+  const post = (text, extra) => h('span', {}, h('a', { href: `/p/${e.target}` }, text || 'a post'), extra ? h('span.muted', {}, ` · ${extra}`) : null);
+  if (e.action === 'post.meta') {
+    let d = {};
+    try { d = JSON.parse(e.detail || '{}'); } catch {}
+    const what = [d.category ? `category to ${categoryLabel(d.category)}` : null, d.renamed || d.title && !d.category ? `title to “${d.renamed || d.title}”` : null].filter(Boolean).join(', ');
+    return post(d.renamed ? null : d.title, what || null);
+  }
+  if (e.action === 'post.delete') return h('span', {}, e.detail || 'a post');
+  if (e.action.startsWith('post.')) return post(e.detail);
+  if (e.action.startsWith('comment.')) return h('span.muted', {}, `“${plain(e.detail).slice(0, 120)}”`);
+  if (e.action === 'user.role') {
+    const [name, change] = String(e.detail || '').split(': ');
+    return h('span', {}, name, change ? h('span.muted', {}, ` · ${change.split(' → ').map(r => roleLabel(r) || 'User').join(' → ')}`) : null);
+  }
+  if (e.action.startsWith('config.')) return h('span', {}, { categories: 'Categories', statuses: 'Statuses', forms: 'Forms' }[e.target] || e.target);
+  return h('span', {}, e.detail || e.target || '');
+}
+
 async function log() {
   const { entries } = await api('GET', '/api/admin/audit');
   if (!entries.length) return h('p.empty', {}, 'Nothing yet. Hiding, publishing, deleting, roles and blocks are recorded here.');
-  return h('div.table-wrap', {}, h('table.table', {}, h('tbody', {}, ...entries.map(e => h('tr', {},
-    h('td.muted', {}, timeEl(e.at)), h('td', {}, e.name || 'Someone'), h('td', {}, e.action),
-    h('td', {}, e.action.startsWith('post.') && !e.action.endsWith('delete') ? h('a', { href: `/p/${e.target}` }, e.detail || e.target) : e.detail || e.target))))));
+  return h('div.table-wrap', {}, h('table.table.log', {}, h('tbody', {}, ...entries.map(e => h('tr', {},
+    h('td.muted', {}, timeEl(e.at)),
+    h('td', {}, h('strong', {}, e.name || 'Someone'), ' ', ACTIONS[e.action] || e.action, ' ', logObject(e)))))));
 }
 
 const TABS = [['visitors', 'From visitors', visitors], ['reports', 'Reports', reports]];
@@ -142,7 +172,10 @@ async function start() {
   }
   const all = [...TABS, ...(isDeveloper() ? DEV_TABS : [])];
   tabs = h('div.tabs', { role: 'tablist' }, ...all.map(([k, label]) => h('button', { type: 'button', role: 'tab', dataset: { tab: k }, onclick: () => show(k) }, label)));
-  app.replaceChildren(h('section.page-head', {}, h('h1', {}, 'Inbox')), tabs, panel);
+  const lede = isDeveloper()
+    ? 'Posts sent without signing in, reports from the community, and the people, settings and log of the site.'
+    : 'Posts sent without signing in and reports from the community. Make a post public or mark a report as handled.';
+  app.replaceChildren(h('section.page-head', {}, h('h1', {}, 'Inbox'), h('p', {}, lede)), tabs, panel);
   show(location.hash.slice(1) || 'visitors');
 }
 

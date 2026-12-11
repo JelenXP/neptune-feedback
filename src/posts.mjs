@@ -338,7 +338,7 @@ export async function setMeta(ctx, id) {
   }
   if (!sets.length) fail(400, 'Nothing to change', 'INVALID');
   await env.DB.prepare(`UPDATE posts SET ${sets.join(', ')} WHERE id = ?`).bind(...args, id).run();
-  await audit(env, user, 'post.meta', id, JSON.stringify(input).slice(0, 300));
+  await audit(env, user, 'post.meta', id, JSON.stringify({ title: post.title, category: input.category, renamed: input.title }).slice(0, 300));
   return json({ ok: true });
 }
 

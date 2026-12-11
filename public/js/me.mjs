@@ -20,7 +20,7 @@ async function start() {
 
   const { posts } = await api('GET', '/api/posts?scope=mine&sort=new');
   const has = p => me.identities.some(i => i.provider === p);
-  const accounts = h('section.box', {}, h('h2', {}, 'Signed in with'),
+  const accounts = h('section.box', {}, h('h2', {}, 'Connected accounts'),
     ...me.identities.map(i => h('div', {}, icon(i.provider === 'github' ? 'github' : 'discord'), ' ', i.provider === 'github' ? 'GitHub' : i.provider === 'discord' ? 'Discord' : 'Local test', i.handle ? h('span.muted', {}, ` @${i.handle}`) : null)),
     ...['discord', 'github'].filter(p => me.providers.includes(p) && !has(p)).map(p =>
       h('a.btn.btn-sm', { href: `/api/auth/${p}?link=1&return=/me` }, `Connect ${p === 'github' ? 'GitHub' : 'Discord'}`)));
@@ -45,7 +45,7 @@ async function start() {
       h('a.item-title', { href: `/p/${p.id}` }, p.title),
       h('div.meta', {}, h('span', {}, kindLabel(p.kind)), p.visibility === 'unlisted' ? h('span', {}, icon('lock'), 'Unlisted') : null, h('span', {}, timeEl(p.created_at))),
       statusBar(p)))))
-    : h('p.empty', {}, 'You have not posted anything yet.');
+    : h('div.empty', {}, h('p', {}, 'You have not posted anything yet.'), h('a.btn.btn-primary', { href: '/new' }, icon('plus'), 'New post'));
 
   app.replaceChildren(
     h('section.page-head', {}, h('div', { style: 'display:flex;align-items:center;gap:16px' }, avatar(me.user, 'lg'),
