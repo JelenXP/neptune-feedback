@@ -48,8 +48,10 @@ async function people(q = '') {
     const block = h('button.btn.btn-sm', { type: 'button', disabled: self }, u.blocked_at ? 'Unblock' : 'Block');
     block.addEventListener('click', async () => {
       if (!u.blocked_at && !await confirmDialog(`Block ${u.name}?`, 'They can still read, but cannot post, comment, vote or report until you unblock them.', 'Block')) return;
-      await api('POST', `/api/admin/users/${u.id}`, { blocked: !u.blocked_at });
-      toast(u.blocked_at ? `${u.name} is unblocked` : `${u.name} is blocked`);
+      try {
+        await api('POST', `/api/admin/users/${u.id}`, { blocked: !u.blocked_at });
+        toast(u.blocked_at ? `${u.name} is unblocked` : `${u.name} is blocked`);
+      } catch (e) { toast(e.message, true); }
       panel.replaceChildren(await people(search.value));
     });
     return h('tr', {},

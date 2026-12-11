@@ -16,7 +16,13 @@ const sent = new URLSearchParams(location.search).get('sent') === '1';
 if (location.search) history.replaceState(null, '', location.pathname);
 let post, can;
 
-const reload = async () => { ({ post, can } = await api('GET', `/api/posts/${id}`)); render(); };
+// After any action the post and its comments are both read again, so hiding, pinning or
+// deleting a comment shows at once (reading only the post left the old comments on screen).
+const reload = async () => {
+  const [fresh] = await Promise.all([api('GET', `/api/posts/${id}`), loadComments()]);
+  ({ post, can } = fresh);
+  render();
+};
 const act = async (fn, ok) => {
   try { await fn(); if (ok) toast(ok); await reload(); }
   catch (e) { toast(e.message, true); }
