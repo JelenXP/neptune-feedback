@@ -1,0 +1,31 @@
+{
+  "name": "neptune-feedback",
+  "main": "src/index.mjs",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*", "/files/*", "/p/*"], "html_handling": "auto-trailing-slash" },
+  "observability": { "enabled": true },
+  // Clears unused uploads and old rate counters.
+  "triggers": { "crons": ["17 * * * *"] },
+  "vars": {
+    // BOOTSTRAP_DEVELOPERS is a secret (wrangler secret put), so account IDs stay out of the code:
+    // accounts that are always developers, as "discord:<id>" or "github:<id>", comma separated.
+    // provider:id=contributor gives the rights of a developer but shows the person as a contributor.
+    // GitHub sign-in checks this repository: its owner and GITHUB_MAINTAINERS (logins, comma
+    // separated) become developers, its contributors become contributors.
+    "GITHUB_REPO": "justshivv/Opentune",
+    "GITHUB_MAINTAINERS": "aerluc",
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGqv5gHc8jLg1IZs",
+    "VAPID_PUBLIC_KEY": "BMaBJ1NE9BJocCVQa15gCMI9DOskr4ONqGdeLNgo9FkJlAvK1TBwEW-QIUJJC-B8gENIvXNufrDzyWPd9Y-imsA",
+    // The site's address, named in push messages so push services can reach whoever runs it.
+    "SITE_URL": "https://neptune-feedback.jelen-xp.workers.dev",
+    // Days after a post closes before its files are deleted to save storage. 0 keeps them.
+    "ATTACHMENT_RETENTION_DAYS": "0"
+  },
+  "d1_databases": [{ "binding": "DB", "database_name": "neptune-feedback", "database_id": "b724db39-e9b4-4028-ab6b-0a08c9694a9f" }],
+  // The Worker calls itself to send notifications in small batches, each its own request
+  // with its own limits (50 outgoing requests and 10 ms of CPU on the free plan).
+  "services": [{ "binding": "SELF", "service": "neptune-feedback", "entrypoint": "PushDrain" }],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "neptune-feedback-files" }]
+}
