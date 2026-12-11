@@ -73,7 +73,12 @@ function emptyState() {
 async function load(reset) {
   if (loading) return;
   loading = true;
-  if (reset) { cursor = null; listEl.setAttribute('aria-busy', 'true'); moreEl.replaceChildren(); }
+  if (reset) {
+    cursor = null; listEl.setAttribute('aria-busy', 'true'); moreEl.replaceChildren();
+    // render() puts the list back into the page, which would restart the old rows' entrance;
+    // they only fade out while the new ones load, and only the new rows come in.
+    for (const r of listEl.children) { r.classList.remove('in'); r.style.animation = 'none'; }
+  }
   const p = new URLSearchParams({ sort: filters.sort });
   for (const k of ['kind', 'q', 'status', 'category', 'platform']) if (filters[k]) p.set(k, filters[k]);
   if (filters.closed) p.set('closed', '1');
