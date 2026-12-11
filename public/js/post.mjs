@@ -149,6 +149,11 @@ function reportDialog(type, targetId) {
   });
 }
 
+// A spoiler opens when it is clicked or reached with the keyboard, as on Discord.
+const reveal = e => { const s = e.target.closest?.('.spoiler'); if (s && (e.type === 'click' || e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); s.classList.add('shown'); } };
+document.addEventListener('click', reveal);
+document.addEventListener('keydown', reveal);
+
 function comment(c) {
   const body = h('div.md', { html: renderMarkdown(c.body) });
   const actions = h('div.comment-actions');
@@ -229,8 +234,8 @@ function composer() {
     h('label.sr', { for: 'comment-body' }, 'Your comment'), liveMarkdown(ta), list,
     h('div.composer-bar', {},
       picker, h('label.icon-btn', { for: 'comment-file', title: 'Add images (up to 3)' }, icon('clip'), h('span.sr', {}, 'Add images')),
-      // The site supports a part of Markdown; the guide explains it, and the tooltip says which part.
-      h('a.composer-hint', { href: 'https://commonmark.org/help/', target: '_blank', rel: 'noopener', title: 'Works here: **bold**, *italic*, `code`, code blocks, > quotes, lists and links' }, 'Markdown works'),
+      // Comments use Discord's formatting, so Discord's own guide explains it.
+      h('a.composer-hint', { href: 'https://support.discord.com/hc/en-us/articles/210298617', target: '_blank', rel: 'noopener', title: 'Formatting works as on Discord' }, 'Markdown works'),
       send));
   ta.id = 'comment-body';
   form.addEventListener('submit', async e => {

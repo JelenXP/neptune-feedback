@@ -740,13 +740,33 @@ html, body { overflow-x: clip; }
   white-space: pre-wrap; overflow-wrap: break-word; word-break: normal; border-style: solid; border-color: transparent;
 }
 .md-mirror .mk { color: var(--ink-3); }
+/* Synthetic bold and italic keep every letter's width; real bold would move the caret. */
 .md-mirror b { font-weight: inherit; -webkit-text-stroke: 0.035em currentColor; }
-.md-mirror i { font-style: oblique 10deg; font-synthesis: style; }
+.md-mirror i, .md-mirror .bi { font-style: italic; }
+.md-mirror u { text-decoration: underline; text-underline-offset: 3px; }
+.md-mirror s { text-decoration: line-through; }
+.md-mirror .sp { background: var(--glass-2); border-radius: 4px; color: var(--ink-2); }
 .md-mirror code { font: inherit; background: var(--glass-2); border-radius: 4px; box-shadow: 0 0 0 1px var(--line); color: var(--ink); }
 .md-mirror .ln { color: var(--coral); text-decoration: underline; text-underline-offset: 3px; }
 .md-mirror .url { color: var(--ink-3); }
-.md-mirror .q { color: var(--ink-2); font-style: oblique 6deg; }
+.md-mirror .q { color: var(--ink-2); }
 .md-mirror .li { color: var(--coral); }
 .md-mirror .pre { color: var(--ink-2); background: var(--glass); }
+/* A heading cannot grow inside the box without moving the caret, so it shows bold and bright;
+   the comment itself shows it large. */
+.md-mirror .h { -webkit-text-stroke: 0.045em currentColor; color: #fff; }
+.md-mirror .sub { color: var(--ink-3); }
+
+/* Discord's extras in a finished comment. */
+.md .md-h { margin: 0.6em 0 0.2em; letter-spacing: -0.01em; line-height: 1.25; }
+.md h3.md-h { font-size: 1.5em; }
+.md h4.md-h { font-size: 1.25em; }
+.md h5.md-h { font-size: 1.08em; }
+.md .md-sub { font-size: 0.8em; color: var(--ink-3); margin: 0.2em 0; }
+.md u { text-underline-offset: 3px; }
+.md .spoiler { border-radius: 4px; background: var(--ink-3); color: transparent; cursor: pointer; transition: background-color 0.2s, color 0.2s; }
+.md .spoiler * { visibility: hidden; }
+.md .spoiler.shown { background: var(--glass-2); color: inherit; cursor: auto; }
+.md .spoiler.shown * { visibility: visible; }
 a.composer-hint { text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; transition: color 0.2s, text-decoration-color 0.2s; }
 a.composer-hint:hover { color: var(--ink-2); text-decoration-color: currentColor; }

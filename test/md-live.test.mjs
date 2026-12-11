@@ -26,3 +26,11 @@ test('nothing typed becomes HTML', () => {
 test('inside a code block nothing is formatted', () => {
   assert.ok(!highlight('```\n**b**\n```').includes('<b>'));
 });
+
+test('the typing box keeps Discord marks too', () => {
+  for (const src of ['# Title **b**', '-# small', '>>> all\nof it', '||sp|| __u__ ~~s~~ ***bi*** _i_', '\\*kept\\*']) {
+    assert.equal(text(highlight(src)), src);
+  }
+  assert.ok(highlight('*x* y **zz**').includes('<i>x</i>'));
+  assert.ok(highlight('# Title').includes('<span class="h h1">Title</span>'));
+});

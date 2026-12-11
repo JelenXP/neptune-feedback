@@ -20,3 +20,23 @@ test('formatting', () => {
   assert.equal(md('```\n<x>\n```'), '<pre><code>&lt;x&gt;</code></pre>');
   assert.equal(md('> quoted'), '<blockquote>quoted</blockquote>');
 });
+
+test('formatting works as on Discord', () => {
+  assert.equal(md('*x* y **zz**'), '<p><em>x</em> y <strong>zz</strong></p>');
+  assert.equal(md('***both***'), '<p><strong><em>both</em></strong></p>');
+  assert.equal(md('_it_ __under__ ~~gone~~'), '<p><em>it</em> <u>under</u> <s>gone</s></p>');
+  assert.equal(md('**a *b* c**'), '<p><strong>a <em>b</em> c</strong></p>');
+  assert.equal(md('*a **b** c*'), '<p><em>a <strong>b</strong> c</em></p>');
+  assert.equal(md('||secret||'), '<p><span class="spoiler" tabindex="0">secret</span></p>');
+  assert.equal(md('snake_case_name and 2 * 3 * 4'), '<p>snake_case_name and 2 * 3 * 4</p>');
+  assert.equal(md('\\*not italic\\*'), '<p>*not italic*</p>');
+  assert.equal(md('`**raw**`'), '<p><code>**raw**</code></p>');
+});
+
+test('headings, small text and quotes as on Discord', () => {
+  assert.equal(md('# Big\n## Medium\n### Small'), '<h3 class="md-h">Big</h3><h4 class="md-h">Medium</h4><h5 class="md-h">Small</h5>');
+  assert.equal(md('#nospace'), '<p>#nospace</p>');
+  assert.equal(md('-# fine print'), '<p class="md-sub">fine print</p>');
+  assert.equal(md('>>> one\ntwo'), '<blockquote><p>one<br>two</p></blockquote>');
+  assert.equal(md('line one\nline two'), '<p>line one<br>line two</p>');
+});

@@ -1,47 +1,46 @@
-// Markdown shown while you type, like a chat box: **bold** turns bold, `code` gets its tint,
-// links their colour, and the marks stay visible but quiet. The textarea stays a plain
+// Markdown shown while you type, as in Discord's message box: **bold** turns bold, *italic*
+// slants, `code` gets its tint, and the marks stay visible but quiet. The textarea stays a plain
 // textarea (its text is transparent) over a mirror that draws the same text styled.
 // Only styles that keep every letter's width are used, so the caret always matches.
 
+import { parseInline, HEADING, SUBTEXT, QUOTE, QUOTE_ALL, ITEM, FENCE } from './md.mjs';
+
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const mk = s => `<span class="mk">${esc(s)}</span>`;
+const WRAP = { b: 'b', i: 'i', bi: 'b class="bi"', u: 'u', s: 's', sp: 'span class="sp"' };
 
-// The same inline rules as md.mjs, read left to right in one pass.
-const INLINE = /`([^`\n]+)`|\[([^\]\n]{1,200})\]\((https?:\/\/[^\s)]{1,500})\)|(https?:\/\/[^\s<)]{2,500})|\*\*([^*\n]+)\*\*|\*([^*\n]+)\*/g;
-
-function inline(text) {
-  let out = '';
-  let at = 0;
-  for (const m of text.matchAll(INLINE)) {
-    const before = text[m.index - 1];
-    // A bare link needs a space or bracket before it, italics no star, as in md.mjs.
-    if (m[4] && before !== undefined && !/[\s(]/.test(before)) continue;
-    if (m[6] !== undefined && before === '*') continue;
-    out += esc(text.slice(at, m.index));
-    if (m[1] !== undefined) out += `${mk('`')}<code>${esc(m[1])}</code>${mk('`')}`;
-    else if (m[2] !== undefined) out += `${mk('[')}<span class="ln">${esc(m[2])}</span>${mk('](')}<span class="url">${esc(m[3])}</span>${mk(')')}`;
-    else if (m[4] !== undefined) out += `<span class="ln">${esc(m[4])}</span>`;
-    else if (m[5] !== undefined) out += `${mk('**')}<b>${esc(m[5])}</b>${mk('**')}`;
-    else out += `${mk('*')}<i>${esc(m[6])}</i>${mk('*')}`;
-    at = m.index + m[0].length;
-  }
-  return out + esc(text.slice(at));
+// The same nodes the finished comment uses, with every mark kept in place.
+function marked(nodes) {
+  return nodes.map(n => {
+    if (typeof n === 'string') return esc(n);
+    if (n.t === 'esc') return mk('\\') + esc(n.v);
+    if (n.t === 'code') return `${mk('`')}<code>${esc(n.v)}</code>${mk('`')}`;
+    if (n.t === 'link') return `${mk('[')}<span class="ln">${esc(n.text)}</span>${mk('](')}<span class="url">${esc(n.url)}</span>${mk(')')}`;
+    if (n.t === 'url') return `<span class="ln">${esc(n.v)}</span>`;
+    const tag = WRAP[n.t];
+    return `${mk(n.mark)}<${tag}>${marked(n.kids)}</${tag.split(' ')[0]}>${mk(n.mark)}`;
+  }).join('');
 }
+const inline = text => marked(parseInline(text));
 
 export function highlight(src) {
   const out = [];
   let fence = false;
+  let quoteAll = false;
   for (const line of String(src).split('\n')) {
-    if (/^```/.test(line)) { fence = !fence; out.push(mk(line)); continue; }
+    if (FENCE.test(line)) { fence = !fence; out.push(mk(line)); continue; }
     if (fence) { out.push(`<span class="pre">${esc(line)}</span>`); continue; }
-    let m = line.match(/^(\s*>\s?)(.*)$/);
-    if (m) { out.push(`${mk(m[1])}<span class="q">${inline(m[2])}</span>`); continue; }
-    m = line.match(/^(\s*(?:[-*]|\d+[.)])\s+)(.*)$/);
-    if (m) { out.push(`<span class="li">${esc(m[1])}</span>${inline(m[2])}`); continue; }
+    let m;
+    if (!quoteAll && (m = line.match(QUOTE_ALL))) { quoteAll = true; out.push(`${mk(m[0])}<span class="q">${inline(line.slice(m[0].length))}</span>`); continue; }
+    if (quoteAll) { out.push(`<span class="q">${inline(line)}</span>`); continue; }
+    if ((m = line.match(HEADING))) { out.push(`${mk(m[0])}<span class="h h${m[1].length}">${inline(line.slice(m[0].length))}</span>`); continue; }
+    if ((m = line.match(SUBTEXT))) { out.push(`${mk(m[0])}<span class="sub">${inline(line.slice(m[0].length))}</span>`); continue; }
+    if ((m = line.match(QUOTE))) { out.push(`${mk(m[0])}<span class="q">${inline(line.slice(m[0].length))}</span>`); continue; }
+    if ((m = line.match(ITEM))) { out.push(`<span class="li">${esc(m[0])}</span>${inline(line.slice(m[0].length))}`); continue; }
     out.push(inline(line));
   }
   // A last empty line still needs its height, or the caret drops below the mirror.
-  return out.join('\n') + '​';
+  return out.join('\n') + '\u200b';
 }
 
 // The text-shaping properties a mirror needs to wrap lines exactly like the textarea.
