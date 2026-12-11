@@ -112,6 +112,7 @@ function answers() {
     if (def.type === 'select') body = h('div.text', {}, def.options.find(o => o.id === value)?.label || value);
     else if (def.type === 'files') body = media(attached);
     else if (def.type === 'log') body = h('div', { style: 'display:grid;gap:10px' }, value ? h('pre.log', {}, value) : null, media(attached));
+    else if (def.type === 'textarea') body = h('div.md.text-md', { html: renderMarkdown(value) });
     else body = h('div.text', {}, value);
     out.push(h('section.answer', {}, h('h2', {}, def.label), body));
   }

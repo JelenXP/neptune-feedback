@@ -6,6 +6,7 @@ import { api, uploadFile } from './api.mjs';
 import { boot, state, h, $, $$, icon, toast, signInDialog, statusBar } from './app.mjs';
 import { validatePost, categoriesFor, platformQuestions, statusesFor, TITLE_MAX } from './shared/validate.mjs';
 import { offerNotifications } from './push.mjs';
+import { liveMarkdown } from './md-live.mjs';
 
 const app = $('#app');
 const params = new URLSearchParams(location.search);
@@ -53,7 +54,7 @@ function loadDraft() {
 // ---------- Small builders ----------
 function field(id, label, control, { hint, optional, error, extra } = {}) {
   const err = error ? h('p.err', { id: `${id}-err` }, error) : null;
-  if (err) control.setAttribute?.('aria-describedby', `${id}-err`);
+  if (err) (control.querySelector?.('textarea') || control).setAttribute?.('aria-describedby', `${id}-err`);
   return h(`div.field${error ? '.invalid' : ''}`, { dataset: { field: id } },
     h('label', { for: id }, label, optional ? h('span.opt', {}, ' (optional)') : null),
     hint ? h('p.hint', {}, hint) : null,
@@ -254,7 +255,11 @@ function formFields() {
     const key = `fields.${def.id}`;
     const opts = { hint: def.hint, optional: !def.required, error: errors[key] };
     if (def.type === 'textarea') {
-      return field(def.id, def.label, input(def.id, data.fields[def.id], v => { data.fields[def.id] = v; }, { rows: def.rows || 4, maxlength: def.max, placeholder: def.placeholder || '' }), opts);
+      // Long answers take the same Discord formatting as comments, shown while typing.
+      const ta = input(def.id, data.fields[def.id], v => { data.fields[def.id] = v; }, { rows: def.rows || 4, maxlength: def.max, placeholder: def.placeholder || '' });
+      const f = field(def.id, def.label, liveMarkdown(ta), opts);
+      f.querySelector('label').after(h('a.md-hint', { href: 'https://support.discord.com/hc/en-us/articles/210298617', target: '_blank', rel: 'noopener', title: 'Formatting works as on Discord' }, 'Markdown works'));
+      return f;
     }
     if (def.type === 'select') {
       const sel = h('select', { id: def.id, name: def.id }, h('option', { value: '' }, 'Choose one'),

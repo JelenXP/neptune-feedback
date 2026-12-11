@@ -770,3 +770,12 @@ html, body { overflow-x: clip; }
 .md .spoiler.shown * { visibility: visible; }
 a.composer-hint { text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; transition: color 0.2s, text-decoration-color 0.2s; }
 a.composer-hint:hover { color: var(--ink-2); text-decoration-color: currentColor; }
+
+/* "Markdown works" beside the label of a long form answer. */
+.field:has(> .md-hint) { grid-template-columns: 1fr auto; }
+.field:has(> .md-hint) > :not(label, .md-hint) { grid-column: 1 / -1; }
+.md-hint { align-self: end; color: var(--ink-3); font-size: 0.8rem; text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+.md-hint:hover { color: var(--ink-2); text-decoration-color: currentColor; }
+.answer .text-md { color: var(--ink); }
+.answer .text-md > :first-child { margin-top: 0; }
+.answer .text-md > :last-child { margin-bottom: 0; }
