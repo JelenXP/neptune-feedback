@@ -8,6 +8,7 @@ import {
 } from './app.mjs';
 import { statusesFor, statusOf, categoriesFor } from './shared/validate.mjs';
 import { renderMarkdown } from './md.mjs';
+import { liveMarkdown } from './md-live.mjs';
 import { offerNotifications, pushSupported } from './push.mjs';
 
 const app = $('#app');
@@ -189,7 +190,7 @@ function editComment(c, body, actions) {
   const ta = h('textarea', { rows: 4, maxlength: 10000, 'aria-label': 'Edit your comment' });
   ta.value = c.body;
   const save = h('button.btn.btn-primary.btn-sm', { type: 'button' }, 'Save');
-  const box = h('div', { style: 'display:grid;gap:8px;margin-top:8px' }, ta, h('div', { style: 'display:flex;gap:8px' }, save, h('button.btn.btn-sm', { type: 'button', onclick: () => loadComments() }, 'Cancel')));
+  const box = h('div', { style: 'display:grid;gap:8px;margin-top:8px' }, liveMarkdown(ta), h('div', { style: 'display:flex;gap:8px' }, save, h('button.btn.btn-sm', { type: 'button', onclick: () => loadComments() }, 'Cancel')));
   body.replaceWith(box);
   actions.hidden = true;
   ta.focus();
@@ -225,7 +226,7 @@ function composer() {
   const sync = () => { send.disabled = !ta.value.trim(); };
   ta.addEventListener('input', sync);
   const form = h('form.composer', {},
-    h('label.sr', { for: 'comment-body' }, 'Your comment'), ta, list,
+    h('label.sr', { for: 'comment-body' }, 'Your comment'), liveMarkdown(ta), list,
     h('div.composer-bar', {},
       picker, h('label.icon-btn', { for: 'comment-file', title: 'Add images (up to 3)' }, icon('clip'), h('span.sr', {}, 'Add images')),
       h('span.composer-hint', {}, 'Markdown works'),

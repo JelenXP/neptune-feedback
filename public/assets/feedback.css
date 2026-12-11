@@ -727,3 +727,24 @@ html, body { overflow-x: clip; }
 /* The moderation log reads as sentences. */
 .table.log td:first-child { white-space: nowrap; width: 1%; }
 @media (max-width: 640px) { .table.log td:first-child { width: auto; } }
+
+/* ---------- Markdown shown while typing (md-live.mjs) ----------
+   The textarea's own text is transparent; the mirror under it draws the same letters with
+   the formatting. Nothing here changes a letter's width, or the caret would drift. */
+.md-live { position: relative; display: grid; }
+.md-live > textarea { color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--ink); }
+.md-live > textarea::placeholder { -webkit-text-fill-color: var(--ink-3); color: var(--ink-3); }
+.md-live > textarea::selection { background: rgb(255 107 87 / 0.3); }
+.md-mirror {
+  position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; color: var(--ink);
+  white-space: pre-wrap; overflow-wrap: break-word; word-break: normal; border-style: solid; border-color: transparent;
+}
+.md-mirror .mk { color: var(--ink-3); }
+.md-mirror b { font-weight: inherit; -webkit-text-stroke: 0.035em currentColor; }
+.md-mirror i { font-style: oblique 10deg; font-synthesis: style; }
+.md-mirror code { font: inherit; background: var(--glass-2); border-radius: 4px; box-shadow: 0 0 0 1px var(--line); color: var(--ink); }
+.md-mirror .ln { color: var(--coral); text-decoration: underline; text-underline-offset: 3px; }
+.md-mirror .url { color: var(--ink-3); }
+.md-mirror .q { color: var(--ink-2); font-style: oblique 6deg; }
+.md-mirror .li { color: var(--coral); }
+.md-mirror .pre { color: var(--ink-2); background: var(--glass); }
